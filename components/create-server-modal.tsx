@@ -371,18 +371,13 @@ export default function CreateServerModal({
           </div>
 
           {customModeActive ? (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="srv-custom-preset"
-                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                >
-                  Pilihan Memori &amp; CPU
-                </label>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">
-                  Custom Admin
-                </span>
-              </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="srv-custom-preset"
+                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+              >
+                Pilihan Memori &amp; CPU
+              </label>
 
               {customPresets.length === 0 ? (
                 <div className="p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300">

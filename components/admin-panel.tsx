@@ -445,8 +445,8 @@ export default function AdminPanelTab({
     }
   }
 
-  async function handleToggleCustomResources() {
-    const nextEnabled = !effectiveResourceConfig.enabled;
+  async function handleSetCustomResourcesMode(nextEnabled: boolean) {
+    if (nextEnabled === effectiveResourceConfig.enabled || savingResources) return;
     await saveCustomResourceConfig(
       {
         enabled: nextEnabled,
@@ -1257,196 +1257,207 @@ export default function AdminPanelTab({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="bg-zinc-50 dark:bg-zinc-900/55 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 flex items-center justify-center shrink-0 text-zinc-600 dark:text-zinc-300">
+                <SlidersHorizontal className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">
                   Mode Custom CPU &amp; Memori
                 </h2>
-                <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium uppercase border ${
-                    effectiveResourceConfig.enabled
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                      : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/30'
-                  }`}
-                >
-                  {effectiveResourceConfig.enabled ? 'Aktif' : 'Otomatis Sistem'}
-                </span>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  {effectiveResourceConfig.enabled
+                    ? 'Pilihan memori dan CPU mengikuti daftar paket custom di bawah.'
+                    : 'Alokasi memori dan CPU dihitung otomatis sesuai sisa kapasitas host.'}
+                </p>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {effectiveResourceConfig.enabled
-                  ? 'Aktif — Pilihan memori dan CPU di form Buat Server menggunakan daftar pilihan di bawah dan tidak lagi dibatasi otomatis oleh sistem.'
-                  : 'Nonaktif — Pilihan memori dan CPU di form Buat Server dihitung otomatis oleh sistem sesuai sisa resource host.'}
-              </p>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={effectiveResourceConfig.enabled}
-              disabled={savingResources}
-              onClick={handleToggleCustomResources}
-              className={`relative inline-flex h-8 px-3.5 rounded-md items-center gap-2 text-xs font-medium border transition-colors cursor-pointer shrink-0 disabled:opacity-50 ${
-                effectiveResourceConfig.enabled
-                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
-                  : 'bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-              }`}
+            <div
+              role="radiogroup"
+              aria-label="Mode alokasi CPU dan memori"
+              className="w-full sm:w-auto inline-flex items-center gap-1 p-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shrink-0"
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  effectiveResourceConfig.enabled ? 'bg-emerald-400 dark:bg-emerald-600' : 'bg-zinc-400'
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!effectiveResourceConfig.enabled}
+                disabled={savingResources}
+                onClick={() => handleSetCustomResourcesMode(false)}
+                className={`flex-1 sm:flex-initial h-7 px-3 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  !effectiveResourceConfig.enabled
+                    ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                 }`}
-              />
-              <span>
-                {effectiveResourceConfig.enabled ? 'Nonaktifkan Custom' : 'Aktifkan Custom'}
-              </span>
-            </button>
+              >
+                Otomatis
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={effectiveResourceConfig.enabled}
+                disabled={savingResources}
+                onClick={() => handleSetCustomResourcesMode(true)}
+                className={`flex-1 sm:flex-initial h-7 px-3 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  effectiveResourceConfig.enabled
+                    ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                }`}
+              >
+                Custom
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-            <div className="lg:col-span-2 bg-zinc-50 dark:bg-zinc-900/55 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-5 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
+              <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
                   Tambah Pilihan Resource
                 </h3>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-zinc-500 mt-0.5">
                   Setiap pilihan yang ditambahkan otomatis muncul saat user membuat server ketika mode custom aktif.
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: '', memoryLimitMb: 1024, cpuLimitPercent: 0, text: '+ 1 GB · CPU Unlimited' },
-                  { label: '', memoryLimitMb: 2048, cpuLimitPercent: 0, text: '+ 2 GB · CPU Unlimited' },
-                  { label: '', memoryLimitMb: 2048, cpuLimitPercent: 100, text: '+ 2 GB · 100% CPU' },
-                  { label: '', memoryLimitMb: 0, cpuLimitPercent: 0, text: '+ Unlimited Semua' },
-                ].map((tpl) => (
-                  <button
-                    key={tpl.text}
-                    type="button"
-                    disabled={savingResources}
-                    onClick={() =>
-                      handleQuickAddPreset({
-                        label: tpl.label,
-                        memoryLimitMb: tpl.memoryLimitMb,
-                        cpuLimitPercent: tpl.cpuLimitPercent,
-                      })
-                    }
-                    className="h-7 px-2 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 cursor-pointer disabled:opacity-50"
-                  >
-                    {tpl.text}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleAddCustomPreset} className="space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="adm-res-label"
-                    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                  >
-                    Nama Pilihan (Opsional)
-                  </label>
-                  <input
-                    id="adm-res-label"
-                    type="text"
-                    maxLength={60}
-                    value={presetLabel}
-                    onChange={(e) => setPresetLabel(e.target.value)}
-                    placeholder="Kosongkan untuk label otomatis"
-                    className="w-full h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs focus:outline-none focus:border-zinc-500"
-                  />
+              <div className="p-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {[
+                    { label: '', memoryLimitMb: 1024, cpuLimitPercent: 0, text: '+ 1 GB · CPU Unlimited' },
+                    { label: '', memoryLimitMb: 2048, cpuLimitPercent: 0, text: '+ 2 GB · CPU Unlimited' },
+                    { label: '', memoryLimitMb: 2048, cpuLimitPercent: 100, text: '+ 2 GB · 100% CPU' },
+                    { label: '', memoryLimitMb: 0, cpuLimitPercent: 0, text: '+ Unlimited Semua' },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.text}
+                      type="button"
+                      disabled={savingResources}
+                      onClick={() =>
+                        handleQuickAddPreset({
+                          label: tpl.label,
+                          memoryLimitMb: tpl.memoryLimitMb,
+                          cpuLimitPercent: tpl.cpuLimitPercent,
+                        })
+                      }
+                      className="h-8 px-2.5 rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 cursor-pointer disabled:opacity-50 truncate text-left transition-colors"
+                    >
+                      {tpl.text}
+                    </button>
+                  ))}
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <form onSubmit={handleAddCustomPreset} className="space-y-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+                  <div className="space-y-1.5">
                     <label
-                      htmlFor="adm-res-mem"
+                      htmlFor="adm-res-label"
                       className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
                     >
-                      Memori
+                      Nama Pilihan (Opsional)
                     </label>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={presetMemUnlimited}
-                        onChange={(e) => setPresetMemUnlimited(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"
-                      />
-                      <span>Unlimited</span>
-                    </label>
-                  </div>
-                  <div className="flex items-center gap-2">
                     <input
-                      id="adm-res-mem"
-                      type="number"
-                      min={1}
-                      step="any"
-                      disabled={presetMemUnlimited}
-                      required={!presetMemUnlimited}
-                      value={presetMemUnlimited ? '' : presetMemValue}
-                      onChange={(e) => setPresetMemValue(e.target.value)}
-                      placeholder={presetMemUnlimited ? 'Unlimited' : '1'}
-                      className="flex-1 h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50"
+                      id="adm-res-label"
+                      type="text"
+                      maxLength={60}
+                      value={presetLabel}
+                      onChange={(e) => setPresetLabel(e.target.value)}
+                      placeholder="Kosongkan untuk label otomatis"
+                      className="w-full h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs focus:outline-none focus:border-zinc-500"
                     />
-                    <select
-                      aria-label="Satuan memori"
-                      disabled={presetMemUnlimited}
-                      value={presetMemUnit}
-                      onChange={(e) => setPresetMemUnit(e.target.value as 'GB' | 'MB')}
-                      className="w-20 h-9 px-2.5 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50"
-                    >
-                      <option value="GB">GB</option>
-                      <option value="MB">MB</option>
-                    </select>
                   </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="adm-res-cpu"
-                      className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                    >
-                      Batas CPU (%)
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="adm-res-mem"
+                          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Memori
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={presetMemUnlimited}
+                            onChange={(e) => setPresetMemUnlimited(e.target.checked)}
+                            className="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"
+                          />
+                          <span>Unlimited</span>
+                        </label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="adm-res-mem"
+                          type="number"
+                          min={1}
+                          step="any"
+                          disabled={presetMemUnlimited}
+                          required={!presetMemUnlimited}
+                          value={presetMemUnlimited ? '' : presetMemValue}
+                          onChange={(e) => setPresetMemValue(e.target.value)}
+                          placeholder={presetMemUnlimited ? 'Unlimited' : '1'}
+                          className="flex-1 min-w-0 h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50"
+                        />
+                        <select
+                          aria-label="Satuan memori"
+                          disabled={presetMemUnlimited}
+                          value={presetMemUnit}
+                          onChange={(e) => setPresetMemUnit(e.target.value as 'GB' | 'MB')}
+                          className="w-20 h-9 px-2.5 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50 shrink-0"
+                        >
+                          <option value="GB">GB</option>
+                          <option value="MB">MB</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="adm-res-cpu"
+                          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Batas CPU (%)
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={presetCpuUnlimited}
+                            onChange={(e) => setPresetCpuUnlimited(e.target.checked)}
+                            className="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"
+                          />
+                          <span>Unlimited</span>
+                        </label>
+                      </div>
                       <input
-                        type="checkbox"
-                        checked={presetCpuUnlimited}
-                        onChange={(e) => setPresetCpuUnlimited(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"
+                        id="adm-res-cpu"
+                        type="number"
+                        min={5}
+                        max={6400}
+                        step={5}
+                        disabled={presetCpuUnlimited}
+                        required={!presetCpuUnlimited}
+                        value={presetCpuUnlimited ? '' : presetCpuValue}
+                        onChange={(e) => setPresetCpuValue(e.target.value)}
+                        placeholder={presetCpuUnlimited ? 'Unlimited' : '100 (1 Core)'}
+                        className="w-full h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50"
                       />
-                      <span>Unlimited</span>
-                    </label>
+                    </div>
                   </div>
-                  <input
-                    id="adm-res-cpu"
-                    type="number"
-                    min={5}
-                    max={6400}
-                    step={5}
-                    disabled={presetCpuUnlimited}
-                    required={!presetCpuUnlimited}
-                    value={presetCpuUnlimited ? '' : presetCpuValue}
-                    onChange={(e) => setPresetCpuValue(e.target.value)}
-                    placeholder={presetCpuUnlimited ? 'Unlimited' : '100 (1 Core)'}
-                    className="w-full h-9 px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-500 disabled:opacity-50"
-                  />
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={savingResources}
-                  className="w-full h-9 px-4 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{savingResources ? 'Menyimpan...' : 'Tambah ke Daftar'}</span>
-                </button>
-              </form>
+                  <button
+                    type="submit"
+                    disabled={savingResources}
+                    className="w-full h-9 px-4 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{savingResources ? 'Menyimpan...' : 'Tambah ke Daftar'}</span>
+                  </button>
+                </form>
+              </div>
             </div>
 
-            <div className="lg:col-span-3 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E] flex flex-col">
+            <div className="lg:col-span-7 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E] flex flex-col">
               <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
                   Daftar Pilihan
@@ -1457,8 +1468,8 @@ export default function AdminPanelTab({
               </div>
 
               {effectiveResourceConfig.presets.length === 0 ? (
-                <div className="p-10 text-center text-xs text-zinc-500 my-auto">
-                  Belum ada pilihan custom resource. Tambahkan pilihan di sebelah kiri (misal 1 GB · CPU Unlimited).
+                <div className="p-10 text-center text-xs text-zinc-500">
+                  Belum ada pilihan custom resource. Tambahkan pilihan di panel kiri (misal 1 GB · CPU Unlimited).
                 </div>
               ) : (
                 <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
@@ -1467,17 +1478,13 @@ export default function AdminPanelTab({
                       key={preset.id}
                       className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40 transition-colors"
                     >
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                           {formatCustomPresetSummary(preset)}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                          <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
-                            RAM: {formatMemoryChoiceLabel(preset.memoryLimitMb)}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
-                            CPU: {formatCpuChoiceLabel(preset.cpuLimitPercent)}
-                          </span>
+                        <div className="text-[11px] font-mono text-zinc-500 truncate">
+                          RAM {formatMemoryChoiceLabel(preset.memoryLimitMb)} · CPU{' '}
+                          {formatCpuChoiceLabel(preset.cpuLimitPercent)}
                         </div>
                       </div>
 
