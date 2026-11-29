@@ -454,7 +454,7 @@ export default function AdminPanelTab({
       },
       nextEnabled ? 'Custom resource diaktifkan' : 'Mode otomatis sistem diaktifkan',
       nextEnabled
-        ? 'Pilihan CPU & memori saat buat server memakai daftar custom.'
+        ? 'Pilihan CPU & memori memakai daftar custom.'
         : 'Pilihan CPU & memori kembali mengikuti kapasitas host otomatis.'
     );
   }
@@ -1310,7 +1310,7 @@ export default function AdminPanelTab({
                   Tambah Pilihan Resource
                 </h3>
                 <p className="text-[11px] text-zinc-500">
-                  Setiap pilihan yang ditambahkan otomatis tampil saat user membuat server ketika mode custom aktif.
+                  Setiap pilihan yang ditambahkan otomatis muncul saat user membuat server ketika mode custom aktif.
                 </p>
               </div>
 
@@ -1449,7 +1449,7 @@ export default function AdminPanelTab({
             <div className="lg:col-span-3 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E] flex flex-col">
               <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
-                  Daftar Pilihan Saat Buat Server
+                  Daftar Pilihan
                 </h3>
                 <span className="text-[11px] font-mono text-zinc-500">
                   {effectiveResourceConfig.presets.length} pilihan

@@ -7,7 +7,13 @@ export default function createNextConfig(phase: string): NextConfig {
     output: 'standalone',
     outputFileTracingRoot: path.resolve(process.cwd()),
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+    compress: true,
+    poweredByHeader: false,
+    productionBrowserSourceMaps: false,
     reactStrictMode: true,
+    experimental: {
+      optimizePackageImports: ['lucide-react', 'recharts', 'motion'],
+    },
     eslint: {
       ignoreDuringBuilds: true,
     },

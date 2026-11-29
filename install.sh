@@ -28,19 +28,21 @@ wait_for_apt() {
   done
 }
 
-echo "==> [1/6] Memperbarui paket sistem & memasang dependensi dasar (git, curl, python3, pip3)..."
+echo "==> [1/6] Memperbarui paket sistem & memasang dependensi dasar (ringan)..."
 export DEBIAN_FRONTEND=noninteractive
 wait_for_apt
 apt-get -o DPkg::Lock::Timeout=120 update -y
-apt-get -o DPkg::Lock::Timeout=120 install -y curl git ca-certificates gnupg python3 python3-pip python3-venv build-essential
+apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends curl git ca-certificates gnupg python3 python3-pip python3-venv
 
 echo "==> [2/6] Memeriksa runtime Node.js..."
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1 | tr -d 'v')" -lt 20 ]; then
   echo "Memasang Node.js 22 LTS..."
   wait_for_apt
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  apt-get -o DPkg::Lock::Timeout=120 install -y nodejs
+  apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends nodejs
 fi
+apt-get clean
+rm -rf /var/lib/apt/lists/*
 
 echo "Node.js: $(node -v)"
 echo "Python : $(python3 --version)"
@@ -52,24 +54,35 @@ if [ ! -f ".env" ]; then
   cat > .env <<EOF
 NODE_ENV=production
 PORT=${APP_PORT}
+HOSTNAME=0.0.0.0
 EOF
   chmod 600 .env
 fi
 
-echo "==> [4/6] Memasang dependensi npm dan membangun aplikasi..."
+echo "==> [4/6] Memasang dependensi npm dan membangun aplikasi standalone..."
 TOTAL_MEM_MB="$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 2048)"
 TOTAL_SWAP_MB="$(awk '/SwapTotal/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 0)"
 if [ "$TOTAL_MEM_MB" -lt 2048 ] && [ "$TOTAL_SWAP_MB" -lt 512 ] && [ ! -f "/swapfile" ]; then
-  echo "RAM terdeteksi ${TOTAL_MEM_MB} MB, menyiapkan swap 1 GB sementara/permanen agar build lancar..."
+  echo "RAM terdeteksi ${TOTAL_MEM_MB} MB, menyiapkan swap 1 GB agar build lancar..."
   (fallocate -l 1G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none) && \
     chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile && \
     (grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab) || \
     rm -f /swapfile || true
 fi
 
-rm -rf .next node_modules
-npm install --include=dev --include=optional --maxsockets=3 --no-audit --no-fund
+rm -rf .next .next-dev node_modules
+npm install --include=dev --include=optional --maxsockets=3 --no-audit --no-fund --prefer-offline
 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1536}" npm run build
+
+# Siapkan bundle standalone minimal & bersihkan cache/devDependencies agar hemat disk VPS
+mkdir -p "${APP_DIR}/.next/standalone/.next"
+rm -rf "${APP_DIR}/.next/standalone/.next/static" "${APP_DIR}/.next/standalone/public"
+cp -r "${APP_DIR}/.next/static" "${APP_DIR}/.next/standalone/.next/static"
+if [ -d "${APP_DIR}/public" ]; then
+  cp -r "${APP_DIR}/public" "${APP_DIR}/.next/standalone/public"
+fi
+rm -rf "${APP_DIR}/.next/cache" "${APP_DIR}/node_modules"
+npm cache clean --force >/dev/null 2>&1 || true
 
 mkdir -p "${APP_DIR}/data/servers"
 
@@ -83,8 +96,12 @@ After=network.target
 Type=simple
 WorkingDirectory=${APP_DIR}
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=NODE_ENV=production
+Environment=HOSTNAME=0.0.0.0
+Environment=PORT=${APP_PORT}
+Environment=PANEL_DATA_DIR=${APP_DIR}/data
 EnvironmentFile=${APP_DIR}/.env
-ExecStart=$(command -v npm) run start -- -p ${APP_PORT} -H 0.0.0.0
+ExecStart=$(command -v node) ${APP_DIR}/.next/standalone/server.js
 Restart=always
 RestartSec=3
 LimitNOFILE=65536
