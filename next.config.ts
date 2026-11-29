@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export default function createNextConfig(phase: string): NextConfig {
   return {
-    ...(process.env.NEXT_OUTPUT_STANDALONE === 'true' ? { output: 'standalone' as const } : {}),
+    output: 'standalone',
     outputFileTracingRoot: path.resolve(process.cwd()),
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
     reactStrictMode: true,

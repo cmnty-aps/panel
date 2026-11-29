@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { showErrorAlert, showSuccessToast, showWarningAlert } from '@/lib/alerts';
@@ -90,6 +90,8 @@ export default function CreateServerModal({
       : defaultCpuPercent;
 
   const resourceUnavailable = memoryOptions.length === 0 || cpuOptions.length === 0;
+  const hasHostInfo = Boolean(hostInfo);
+  const hasShownResourceWarningRef = useRef(false);
 
   useEffect(() => {
     if (!open || !isAdmin || (users && users.length > 0)) return;
@@ -109,18 +111,26 @@ export default function CreateServerModal({
   }, [open, isAdmin, users]);
 
   useEffect(() => {
-    if (open && hostInfo && resourceUnavailable) {
+    if (!open) {
+      hasShownResourceWarningRef.current = false;
+      return;
+    }
+    if (hasHostInfo && resourceUnavailable && !hasShownResourceWarningRef.current) {
+      hasShownResourceWarningRef.current = true;
       void showWarningAlert(
         'Resource Host Penuh',
         'Sisa memori atau batas CPU host sudah habis digunakan oleh server aktif lainnya. Hentikan atau kurangi batas resource server lain terlebih dahulu.'
       );
     }
-  }, [open, hostInfo, resourceUnavailable]);
+  }, [open, hasHostInfo, resourceUnavailable]);
 
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !submitting) {
+        if (typeof document !== 'undefined' && document.querySelector('.swal2-container')) {
+          return;
+        }
         onClose();
       }
     };
