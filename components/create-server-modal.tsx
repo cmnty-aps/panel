@@ -5,6 +5,9 @@ import { X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { showErrorAlert, showSuccessToast, showWarningAlert } from '@/lib/alerts';
 import {
+  formatCpuChoiceLabel,
+  formatCustomPresetSummary,
+  formatMemoryChoiceLabel,
   getDefaultCpuPercent,
   getDefaultMemoryMb,
   getHostCpuOptions,
@@ -44,6 +47,7 @@ export default function CreateServerModal({
   const [startupCommand, setStartupCommand] = useState('node index.js');
   const [selectedMemoryMb, setSelectedMemoryMb] = useState<number | null>(null);
   const [selectedCpuPercent, setSelectedCpuPercent] = useState<number | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('');
   const [autoRestart, setAutoRestart] = useState(false);
   const ownerSelectionKey = `${open}:${initialOwnerId || ''}:${currentUserId}`;
   const [ownerSelection, setOwnerSelection] = useState<{ key: string; id: string } | null>(null);
@@ -74,6 +78,17 @@ export default function CreateServerModal({
     return ownerOptions[0]?.id || currentUserId || '';
   }, [isAdmin, selectedOwnerId, initialOwnerId, currentUserId, ownerOptions]);
 
+  const customResources = hostInfo?.customResources;
+  const customModeActive = Boolean(customResources?.enabled);
+  const customPresets = useMemo(
+    () => customResources?.presets ?? [],
+    [customResources?.presets]
+  );
+  const activeCustomPreset = useMemo(() => {
+    if (!customModeActive || customPresets.length === 0) return null;
+    return customPresets.find((p) => p.id === selectedPresetId) ?? customPresets[0];
+  }, [customModeActive, customPresets, selectedPresetId]);
+
   const memoryOptions = useMemo(() => getHostMemoryOptions(hostInfo, 0), [hostInfo]);
   const cpuOptions = useMemo(() => getHostCpuOptions(hostInfo, 0), [hostInfo]);
 
@@ -89,7 +104,9 @@ export default function CreateServerModal({
       ? selectedCpuPercent
       : defaultCpuPercent;
 
-  const resourceUnavailable = memoryOptions.length === 0 || cpuOptions.length === 0;
+  const resourceUnavailable =
+    !customModeActive && (memoryOptions.length === 0 || cpuOptions.length === 0);
+  const customPresetsMissing = customModeActive && customPresets.length === 0;
   const hasHostInfo = Boolean(hostInfo);
   const hasShownResourceWarningRef = useRef(false);
 
@@ -153,6 +170,13 @@ export default function CreateServerModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (customModeActive && !activeCustomPreset) {
+      await showWarningAlert(
+        'Pilihan Resource Kosong',
+        'Admin mengaktifkan mode custom resource, namun belum menambahkan pilihan resource.'
+      );
+      return;
+    }
     if (resourceUnavailable) {
       await showWarningAlert(
         'Resource Host Penuh',
@@ -162,6 +186,10 @@ export default function CreateServerModal({
     }
     setSubmitting(true);
     try {
+      const targetMemoryMb = activeCustomPreset ? activeCustomPreset.memoryLimitMb : memoryLimitMb;
+      const targetCpuPercent = activeCustomPreset
+        ? activeCustomPreset.cpuLimitPercent
+        : cpuLimitPercent;
       const res = await apiFetch<{ server: ServerWithMetrics }>(
         '/api/servers',
         {
@@ -172,8 +200,9 @@ export default function CreateServerModal({
             description,
             runtime,
             startupCommand,
-            memoryLimitMb,
-            cpuLimitPercent,
+            ...(activeCustomPreset ? { customPresetId: activeCustomPreset.id } : {}),
+            memoryLimitMb: targetMemoryMb,
+            cpuLimitPercent: targetCpuPercent,
             autoRestart,
           }),
         }
@@ -184,6 +213,7 @@ export default function CreateServerModal({
       setStartupCommand('node index.js');
       setSelectedMemoryMb(null);
       setSelectedCpuPercent(null);
+      setSelectedPresetId('');
       setAutoRestart(false);
       setOwnerSelection(null);
       void showSuccessToast(
@@ -340,59 +370,117 @@ export default function CreateServerModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="srv-mem"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate"
-              >
-                Memori
-              </label>
-              <select
-                id="srv-mem"
-                value={memoryLimitMb}
-                disabled={memoryOptions.length === 0}
-                onChange={(e) => setSelectedMemoryMb(Number(e.target.value))}
-                className="w-full h-9 px-2.5 sm:px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 disabled:opacity-50"
-              >
-                {memoryOptions.length === 0 ? (
-                  <option value={0}>Memori tersedia habis</option>
-                ) : (
-                  memoryOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+          {customModeActive ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="srv-custom-preset"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
+                  Pilihan Memori &amp; CPU
+                </label>
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">
+                  Custom Admin
+                </span>
+              </div>
 
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="srv-cpu"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate"
-              >
-                Batas CPU
-              </label>
-              <select
-                id="srv-cpu"
-                value={cpuLimitPercent}
-                disabled={cpuOptions.length === 0}
-                onChange={(e) => setSelectedCpuPercent(Number(e.target.value))}
-                className="w-full h-9 px-2.5 sm:px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 disabled:opacity-50"
-              >
-                {cpuOptions.length === 0 ? (
-                  <option value={0}>Batas CPU habis</option>
-                ) : (
-                  cpuOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))
-                )}
-              </select>
+              {customPresets.length === 0 ? (
+                <div className="p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300">
+                  Mode custom resource sedang aktif, namun admin belum menambahkan daftar pilihan resource.
+                </div>
+              ) : (
+                <>
+                  <select
+                    id="srv-custom-preset"
+                    value={activeCustomPreset?.id || ''}
+                    onChange={(e) => setSelectedPresetId(e.target.value)}
+                    className="w-full h-9 px-2.5 sm:px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
+                  >
+                    {customPresets.map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {formatCustomPresetSummary(preset)}
+                      </option>
+                    ))}
+                  </select>
+
+                  {activeCustomPreset && (
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      <div className="px-3 py-2 rounded-md bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 min-w-0">
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                          Memori
+                        </div>
+                        <div className="text-xs font-mono font-semibold text-zinc-900 dark:text-zinc-100 truncate mt-0.5">
+                          {formatMemoryChoiceLabel(activeCustomPreset.memoryLimitMb)}
+                        </div>
+                      </div>
+                      <div className="px-3 py-2 rounded-md bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 min-w-0">
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                          Batas CPU
+                        </div>
+                        <div className="text-xs font-mono font-semibold text-zinc-900 dark:text-zinc-100 truncate mt-0.5">
+                          {formatCpuChoiceLabel(activeCustomPreset.cpuLimitPercent)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 min-w-0">
+                <label
+                  htmlFor="srv-mem"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate"
+                >
+                  Memori
+                </label>
+                <select
+                  id="srv-mem"
+                  value={memoryLimitMb}
+                  disabled={memoryOptions.length === 0}
+                  onChange={(e) => setSelectedMemoryMb(Number(e.target.value))}
+                  className="w-full h-9 px-2.5 sm:px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 disabled:opacity-50"
+                >
+                  {memoryOptions.length === 0 ? (
+                    <option value={0}>Memori tersedia habis</option>
+                  ) : (
+                    memoryOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <label
+                  htmlFor="srv-cpu"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate"
+                >
+                  Batas CPU
+                </label>
+                <select
+                  id="srv-cpu"
+                  value={cpuLimitPercent}
+                  disabled={cpuOptions.length === 0}
+                  onChange={(e) => setSelectedCpuPercent(Number(e.target.value))}
+                  className="w-full h-9 px-2.5 sm:px-3 rounded-md bg-white dark:bg-[#09090B] border border-zinc-300 dark:border-zinc-800 text-xs font-mono focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 disabled:opacity-50"
+                >
+                  {cpuOptions.length === 0 ? (
+                    <option value={0}>Batas CPU habis</option>
+                  ) : (
+                    cpuOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            </div>
+          )}
 
           <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer pt-1">
             <input
@@ -415,7 +503,7 @@ export default function CreateServerModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || resourceUnavailable}
+              disabled={submitting || resourceUnavailable || customPresetsMissing}
               className="h-9 px-4 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:opacity-90 disabled:opacity-50 text-xs font-medium transition-opacity cursor-pointer whitespace-nowrap"
             >
               {submitting ? 'Membuat...' : 'Buat Server'}

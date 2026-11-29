@@ -28,7 +28,8 @@
 - **Telemetri Langsung & Grafik Area** — Lacak port Address per server, Uptime, beban CPU, memori RSS (dengan auto-terminasi OOM), dan laju bandwidth jaringan masuk/keluar dengan grafik area Recharts waktu nyata, serta ringkasan **Resource Host** khusus (`/host`) untuk OS, kernel, rata-rata beban, RAM, Swap, Disk, kuota panel, dan versi runtime terinstal.
 - **Manajer File Terintegrasi & Editor CodeMirror** — Navigasi direktori melalui breadcrumbs, buat file/folder, multi-upload file, ubah nama, pindahkan (tunggal atau massal), arsip/ekstrak `.zip` dengan aman, hapus massal melalui action bar melayang, dan edit file sumber secara inline dengan **editor ber-highlight syntax CodeMirror 6** yang mendukung 100+ bahasa dengan nomor baris, pelipatan kode, pencarian (`Ctrl+F` / `Cmd+F`), dan penyimpanan `Ctrl+S` / `Cmd+S`.
 - **Pengaturan Server Simpan-Otomatis** — Perbarui perintah startup, perilaku auto-restart, nama/catatan server, port internal (admin), dan penghapusan aman di `/server/[id]/settings` dengan penyimpanan otomatis instan.
-- **Kontrol Akses Berbasis Peran (RBAC)** — Akun pertama yang terdaftar secara otomatis dipromosikan menjadi `admin` (atau opsional melalui `ADMIN_USER`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `.env`). Admin mengelola pengguna (`/admin/user`) dan server (`/admin/server`), melakukan tindakan power jarak jauh, dan mentransfer kepemilikan server.
+- **Kontrol Akses Berbasis Peran (RBAC)** — Akun pertama yang terdaftar secara otomatis dipromosikan menjadi `admin` (atau opsional melalui `ADMIN_USER`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `.env`). Admin mengelola pengguna (`/admin/user`), server (`/admin/server`), serta paket resource custom (`/admin/resource`), melakukan tindakan power jarak jauh, dan mentransfer kepemilikan server.
+- **Custom CPU & Memori (Admin)** — Admin dapat mengaktifkan mode **Custom CPU & Memori** di `/admin/resource` untuk mengganti perhitungan kuota otomatis sistem dengan daftar pilihan paket buatan sendiri (mendukung nilai spesifik maupun **Unlimited**, misalnya `1 GB · CPU Unlimited`). Pilihan tersebut langsung muncul secara real-time di modal **Buat Server** dan diterapkan tanpa pembatasan kuota otomatis host.
 - **Eksekusi Terisolasi (Sandbox) & Keamanan Sesi** — Pembatasan direktori ketat (`resolveSafePath` + validasi symlink realpath), pemijahan proses `shell: false`, variabel lingkungan server terisolasi, hashing password `scrypt`, serta token sesi cookie + bearer HMAC-SHA256 yang didukung oleh `.session-secret` yang dibuat otomatis.
 
 ---
@@ -180,7 +181,7 @@ Lihat [`.env`](.env) untuk opsi konfigurasi:
 │   ├── server-files.tsx             # File manager (CRUD, upload, bulk actions, ZIP, CodeEditor)
 │   ├── server-settings.tsx          # Auto-saving startup, metadata, port & deletion settings
 │   ├── host-resources.tsx           # Host hardware, quota & runtime overview
-│   ├── admin-panel.tsx              # Admin user & server management views
+│   ├── admin-panel.tsx              # Admin user, server & custom CPU/memory management views
 │   └── ...                          # Shell, dashboard, auth form, modals & skeletons
 ├── docs/screenshots/                # Web UI screenshots used in documentation
 ├── lib/
@@ -189,12 +190,12 @@ Lihat [`.env`](.env) untuk opsi konfigurasi:
 │   ├── console-highlight.ts         # ANSI SGR/256/RGB & semantic log tokenizer
 │   ├── console-state.ts             # Power button & stdin input availability helpers
 │   ├── console-stream.ts            # Partial-line & carriage-return SSE stream parser
-│   ├── db.ts                        # Atomic JSON database, optional env admin sync & workspaces
+│   ├── db.ts                        # Atomic JSON database, custom resource settings & workspaces
 │   ├── files.ts                     # Sandboxed file CRUD, ZIP archive/extract & .env handling
 │   ├── host-stats.ts                # Host & cgroup CPU/RAM/Swap/Disk telemetry helpers
 │   ├── network-stats.ts             # Per-server inbound/outbound network rate counters
 │   ├── processes.ts                 # Child process lifecycle, metrics & stdin hooks
-│   ├── resource-limits.ts           # Host-bounded memory & CPU quota option generators
+│   ├── resource-limits.ts           # Host-bounded quota & custom/unlimited preset helpers
 │   └── security.ts                  # Path traversal guards & runtime command validators
 ├── Dockerfile                       # Production image for Docker & Railway deployments
 ├── install.sh                       # Automated Ubuntu/Debian systemd installer

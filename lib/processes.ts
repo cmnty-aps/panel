@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
-import { getServerById, listAllServers } from './db';
+import { getCustomResourceConfig, getServerById, listAllServers } from './db';
 import {
   createStreamPartialState,
   processStreamChunk,
@@ -973,7 +973,7 @@ function readLinuxProcStats(state: ManagedProcess): { cpuPercent: number; memory
     state.memoryMb = memoryMb;
 
     const server = getServerById(state.serverId);
-    if (server && memoryMb > server.memoryLimitMb && state.child) {
+    if (server && server.memoryLimitMb > 0 && memoryMb > server.memoryLimitMb && state.child) {
       state.oomKilled = true;
       state.status = 'stopping';
       appendLog(
@@ -1065,7 +1065,9 @@ function buildSafeEnv(
   const diskEnv = readServerDotEnv(serverId);
   const existingNodeOpts = diskEnv.NODE_OPTIONS ? `${diskEnv.NODE_OPTIONS} ` : '';
   let nodeOptions =
-    server.runtime === 'nodejs' && !existingNodeOpts.includes('--max-old-space-size')
+    server.runtime === 'nodejs' &&
+    server.memoryLimitMb > 0 &&
+    !existingNodeOpts.includes('--max-old-space-size')
       ? `${existingNodeOpts}--max-old-space-size=${server.memoryLimitMb}`.trim()
       : diskEnv.NODE_OPTIONS;
 
@@ -2293,6 +2295,7 @@ export function getHostInfo(): HostInfo {
     pipVersion: versions.pipVersion,
     activeServersCount: quotaSummary.activeServersCount,
     totalServersCount: quotaSummary.totalServersCount,
+    customResources: getCustomResourceConfig(),
   };
 }
 

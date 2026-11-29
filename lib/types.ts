@@ -74,6 +74,18 @@ export interface FileEntry {
   updatedAt: string;
 }
 
+export interface CustomResourcePreset {
+  id: string;
+  label: string;
+  memoryLimitMb: number;
+  cpuLimitPercent: number;
+}
+
+export interface CustomResourceConfig {
+  enabled: boolean;
+  presets: CustomResourcePreset[];
+}
+
 export interface HostInfo {
   hostname: string;
   platform: string;
@@ -109,6 +121,7 @@ export interface HostInfo {
   pipVersion: string | null;
   activeServersCount: number;
   totalServersCount: number;
+  customResources: CustomResourceConfig;
 }
 
 export interface AdminUserSummary extends PublicUser {

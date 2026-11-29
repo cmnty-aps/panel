@@ -3,11 +3,18 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { hashPassword, verifyPassword } from './auth';
 import { emitWorkspaceChanged } from './events';
-import type { ServerConfig, UserRecord, UserRole } from './types';
+import type {
+  CustomResourceConfig,
+  CustomResourcePreset,
+  ServerConfig,
+  UserRecord,
+  UserRole,
+} from './types';
 
 interface DatabaseState {
   users: UserRecord[];
   servers: ServerConfig[];
+  resourceSettings?: CustomResourceConfig;
 }
 
 export const DATA_ROOT = process.env.PANEL_DATA_DIR?.trim()
@@ -22,10 +29,41 @@ const globalForDb = globalThis as unknown as {
   __cmntyLastGoodDb?: DatabaseState;
 };
 
+function normalizeCustomResourceConfig(
+  raw?: Partial<CustomResourceConfig> | null
+): CustomResourceConfig {
+  const enabled = Boolean(raw?.enabled);
+  const presets: CustomResourcePreset[] = Array.isArray(raw?.presets)
+    ? raw.presets
+        .filter((item): item is CustomResourcePreset => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => {
+          const id =
+            typeof item.id === 'string' && item.id.trim()
+              ? item.id.trim().slice(0, 64)
+              : `preset_${idx + 1}`;
+          const label = typeof item.label === 'string' ? item.label.trim().slice(0, 60) : '';
+          const rawMem = Number(item.memoryLimitMb);
+          const rawCpu = Number(item.cpuLimitPercent);
+          const memoryLimitMb =
+            Number.isFinite(rawMem) && rawMem > 0 ? Math.min(1048576, Math.round(rawMem)) : 0;
+          const cpuLimitPercent =
+            Number.isFinite(rawCpu) && rawCpu > 0 ? Math.min(6400, Math.round(rawCpu)) : 0;
+          return {
+            id,
+            label,
+            memoryLimitMb,
+            cpuLimitPercent,
+          };
+        })
+    : [];
+  return { enabled, presets };
+}
+
 function cloneDatabaseState(state: DatabaseState): DatabaseState {
   return {
     users: state.users.map((u) => ({ ...u })),
     servers: state.servers.map((s) => ({ ...s })),
+    resourceSettings: normalizeCustomResourceConfig(state.resourceSettings),
   };
 }
 
@@ -133,6 +171,7 @@ function readDbSync(): DatabaseState {
       const state: DatabaseState = {
         users: Array.isArray(parsed.users) ? parsed.users : [],
         servers: Array.isArray(parsed.servers) ? parsed.servers : [],
+        resourceSettings: normalizeCustomResourceConfig(parsed.resourceSettings),
       };
       syncEnvAdminOnState(state);
       globalForDb.__cmntyLastGoodDb = cloneDatabaseState(state);
@@ -399,5 +438,22 @@ export async function deleteServerRecord(serverId: string): Promise<void> {
       fs.rmSync(dir, { recursive: true, force: true });
     }
     emitWorkspaceChanged('server:delete');
+  });
+}
+
+export function getCustomResourceConfig(): CustomResourceConfig {
+  return normalizeCustomResourceConfig(readDbSync().resourceSettings);
+}
+
+export async function updateCustomResourceConfig(
+  next: CustomResourceConfig
+): Promise<CustomResourceConfig> {
+  return withWriteLock(() => {
+    const db = readDbSync();
+    const normalized = normalizeCustomResourceConfig(next);
+    db.resourceSettings = normalized;
+    writeDbSync(db);
+    emitWorkspaceChanged('resource-settings:update');
+    return normalized;
   });
 }

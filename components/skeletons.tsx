@@ -463,7 +463,11 @@ export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 
   );
 }
 
-export function AdminRouteSkeleton({ section = 'users' }: { section?: 'users' | 'servers' }) {
+export function AdminRouteSkeleton({
+  section = 'users',
+}: {
+  section?: 'users' | 'servers' | 'resources';
+}) {
   return (
     <div className="space-y-6 pb-12" role="status" aria-label="Memuat panel admin">
       <span className="sr-only">Memuat panel admin...</span>
@@ -501,7 +505,7 @@ export function AdminRouteSkeleton({ section = 'users' }: { section?: 'users' | 
       </div>
 
       <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
-        <AdminTableSkeleton section={section} />
+        <AdminTableSkeleton section={section === 'servers' ? 'servers' : 'users'} />
       </div>
     </div>
   );
@@ -514,7 +518,7 @@ export function WorkspaceBootSkeleton({
 }: {
   routeKind?: 'dashboard' | 'server' | 'admin' | 'host';
   serverTab?: 'console' | 'files' | 'settings';
-  adminSection?: 'users' | 'servers';
+  adminSection?: 'users' | 'servers' | 'resources';
 }) {
   return (
     <div

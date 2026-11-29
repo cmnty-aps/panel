@@ -83,65 +83,109 @@ export async function POST(req: NextRequest) {
     parseSafeStartupCommand(startupCommand, runtime);
 
     const host = getHostInfo();
-    if (host.availableMemoryMb < 512) {
-      return NextResponse.json(
-        { error: 'Sisa memori host sudah tidak mencukupi (minimal 512 MB tersedia).' },
-        { status: 400 }
-      );
-    }
-    if (host.availableCpuPercent < 10) {
-      return NextResponse.json(
-        { error: 'Sisa batas CPU host sudah tidak mencukupi (minimal 10% tersedia).' },
-        { status: 400 }
-      );
-    }
+    const customConfig = host.customResources;
+    let memoryLimitMb: number;
+    let cpuLimitPercent: number;
 
-    const perServerMaxMem = getPerServerMaxMemoryMb(host);
-    const perServerMaxCpu = getPerServerMaxCpuPercent(host);
-    const effectiveMaxMem = Math.min(host.availableMemoryMb, perServerMaxMem);
-    const effectiveMaxCpu = Math.min(host.availableCpuPercent, perServerMaxCpu);
+    if (customConfig?.enabled) {
+      const presets = customConfig.presets;
+      if (presets.length === 0) {
+        return NextResponse.json(
+          { error: 'Mode custom resource aktif, namun admin belum menambahkan pilihan resource.' },
+          { status: 400 }
+        );
+      }
 
-    const defaultMemoryMb = getDefaultMemoryMb(host);
-    const defaultCpuPercent = getDefaultCpuPercent(host);
-    const requestedMem = Number(body.memoryLimitMb);
-    const requestedCpu = Number(body.cpuLimitPercent);
+      const customPresetId =
+        typeof body.customPresetId === 'string' ? body.customPresetId.trim() : '';
+      let matchedPreset = customPresetId
+        ? presets.find((p) => p.id === customPresetId)
+        : undefined;
 
-    if (Number.isFinite(requestedMem) && requestedMem > host.availableMemoryMb) {
-      return NextResponse.json(
-        { error: `Alokasi memori melebihi sisa kapasitas host (${host.availableMemoryMb} MB tersedia).` },
-        { status: 400 }
+      if (!matchedPreset && !customPresetId) {
+        const hasExplicitMem = body.memoryLimitMb !== undefined && body.memoryLimitMb !== null;
+        const hasExplicitCpu = body.cpuLimitPercent !== undefined && body.cpuLimitPercent !== null;
+        if (hasExplicitMem || hasExplicitCpu) {
+          const requestedMem = Number(body.memoryLimitMb);
+          const requestedCpu = Number(body.cpuLimitPercent);
+          matchedPreset = presets.find(
+            (p) => p.memoryLimitMb === requestedMem && p.cpuLimitPercent === requestedCpu
+          );
+        } else {
+          matchedPreset = presets[0];
+        }
+      }
+
+      if (!matchedPreset) {
+        return NextResponse.json(
+          { error: 'Pilihan resource tidak valid atau tidak tersedia dalam daftar admin.' },
+          { status: 400 }
+        );
+      }
+
+      memoryLimitMb = matchedPreset.memoryLimitMb;
+      cpuLimitPercent = matchedPreset.cpuLimitPercent;
+    } else {
+      if (host.availableMemoryMb < 512) {
+        return NextResponse.json(
+          { error: 'Sisa memori host sudah tidak mencukupi (minimal 512 MB tersedia).' },
+          { status: 400 }
+        );
+      }
+      if (host.availableCpuPercent < 10) {
+        return NextResponse.json(
+          { error: 'Sisa batas CPU host sudah tidak mencukupi (minimal 10% tersedia).' },
+          { status: 400 }
+        );
+      }
+
+      const perServerMaxMem = getPerServerMaxMemoryMb(host);
+      const perServerMaxCpu = getPerServerMaxCpuPercent(host);
+      const effectiveMaxMem = Math.min(host.availableMemoryMb, perServerMaxMem);
+      const effectiveMaxCpu = Math.min(host.availableCpuPercent, perServerMaxCpu);
+
+      const defaultMemoryMb = getDefaultMemoryMb(host);
+      const defaultCpuPercent = getDefaultCpuPercent(host);
+      const requestedMem = Number(body.memoryLimitMb);
+      const requestedCpu = Number(body.cpuLimitPercent);
+
+      if (Number.isFinite(requestedMem) && requestedMem > host.availableMemoryMb) {
+        return NextResponse.json(
+          { error: `Alokasi memori melebihi sisa kapasitas host (${host.availableMemoryMb} MB tersedia).` },
+          { status: 400 }
+        );
+      }
+      if (Number.isFinite(requestedMem) && requestedMem > perServerMaxMem) {
+        return NextResponse.json(
+          { error: `Alokasi memori per server maksimal ${perServerMaxMem} MB agar resource host tetap merata.` },
+          { status: 400 }
+        );
+      }
+      if (Number.isFinite(requestedCpu) && requestedCpu > host.availableCpuPercent) {
+        return NextResponse.json(
+          { error: `Batas CPU melebihi sisa kapasitas host (${host.availableCpuPercent}% tersedia).` },
+          { status: 400 }
+        );
+      }
+      if (Number.isFinite(requestedCpu) && requestedCpu > perServerMaxCpu) {
+        return NextResponse.json(
+          { error: `Batas CPU per server maksimal ${perServerMaxCpu}% agar resource host tetap merata.` },
+          { status: 400 }
+        );
+      }
+
+      const minMemForServer = getEffectiveMinMemoryMb(effectiveMaxMem);
+      const minCpuForServer = getEffectiveMinCpuPercent(effectiveMaxCpu);
+
+      memoryLimitMb = Math.min(
+        effectiveMaxMem,
+        Math.max(minMemForServer, Number.isFinite(requestedMem) && requestedMem > 0 ? requestedMem : defaultMemoryMb)
+      );
+      cpuLimitPercent = Math.min(
+        effectiveMaxCpu,
+        Math.max(minCpuForServer, Number.isFinite(requestedCpu) && requestedCpu > 0 ? requestedCpu : defaultCpuPercent)
       );
     }
-    if (Number.isFinite(requestedMem) && requestedMem > perServerMaxMem) {
-      return NextResponse.json(
-        { error: `Alokasi memori per server maksimal ${perServerMaxMem} MB agar resource host tetap merata.` },
-        { status: 400 }
-      );
-    }
-    if (Number.isFinite(requestedCpu) && requestedCpu > host.availableCpuPercent) {
-      return NextResponse.json(
-        { error: `Batas CPU melebihi sisa kapasitas host (${host.availableCpuPercent}% tersedia).` },
-        { status: 400 }
-      );
-    }
-    if (Number.isFinite(requestedCpu) && requestedCpu > perServerMaxCpu) {
-      return NextResponse.json(
-        { error: `Batas CPU per server maksimal ${perServerMaxCpu}% agar resource host tetap merata.` },
-        { status: 400 }
-      );
-    }
-
-    const minMemForServer = getEffectiveMinMemoryMb(effectiveMaxMem);
-    const minCpuForServer = getEffectiveMinCpuPercent(effectiveMaxCpu);
-
-    const memoryLimitMb = Math.min(
-      effectiveMaxMem,
-      Math.max(minMemForServer, Number.isFinite(requestedMem) && requestedMem > 0 ? requestedMem : defaultMemoryMb)
-    );
-    const cpuLimitPercent = Math.min(
-      effectiveMaxCpu,
-      Math.max(minCpuForServer, Number.isFinite(requestedCpu) && requestedCpu > 0 ? requestedCpu : defaultCpuPercent)
-    );
 
     const usedPorts = listAllServers().map((s) => s.port);
     const hasCustomPort =

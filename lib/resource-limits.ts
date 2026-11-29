@@ -1,4 +1,4 @@
-import type { HostInfo } from './types';
+import type { CustomResourcePreset, HostInfo } from './types';
 
 export interface ResourceOption {
   value: number;
@@ -32,6 +32,38 @@ export function formatCpuLabel(percent: number): string {
   const cores = percent / 100;
   const coreStr = String(Number(cores.toFixed(2)));
   return `${percent}% (${coreStr} ${cores === 1 ? 'Core' : 'Cores'})`;
+}
+
+export function formatMemoryChoiceLabel(mb: number): string {
+  if (!Number.isFinite(mb) || mb <= 0) {
+    return 'Unlimited';
+  }
+  return formatMemoryLabel(mb);
+}
+
+export function formatCpuChoiceLabel(percent: number): string {
+  if (!Number.isFinite(percent) || percent <= 0) {
+    return 'Unlimited';
+  }
+  return formatCpuLabel(percent);
+}
+
+export function formatCustomPresetSummary(
+  preset: Pick<CustomResourcePreset, 'label' | 'memoryLimitMb' | 'cpuLimitPercent'>
+): string {
+  const memText =
+    preset.memoryLimitMb <= 0
+      ? 'Memori Unlimited'
+      : preset.memoryLimitMb >= 1024 && preset.memoryLimitMb % 1024 === 0
+      ? `${preset.memoryLimitMb / 1024} GB`
+      : formatMemoryLabel(preset.memoryLimitMb);
+  const cpuText =
+    preset.cpuLimitPercent <= 0
+      ? 'CPU Unlimited'
+      : `CPU ${formatCpuLabel(preset.cpuLimitPercent)}`;
+  const specs = `${memText} · ${cpuText}`;
+  const trimmedLabel = preset.label.trim();
+  return trimmedLabel ? `${trimmedLabel} (${specs})` : specs;
 }
 
 export function getHostMaxMemoryMb(

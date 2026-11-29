@@ -23,6 +23,7 @@ import {
   Server,
   Settings,
   Shield,
+  SlidersHorizontal,
   Sun,
   Terminal,
   Users,
@@ -97,9 +98,11 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
       : 'console';
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const isHostRoute = pathname === '/host' || pathname.startsWith('/host/');
-  const activeAdminSection: 'users' | 'servers' | null =
+  const activeAdminSection: 'users' | 'servers' | 'resources' | null =
     pathname.startsWith('/admin/server')
       ? 'servers'
+      : pathname.startsWith('/admin/resource')
+      ? 'resources'
       : isAdminRoute
       ? 'users'
       : null;
@@ -568,6 +571,18 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
                     <Server className="w-4 h-4 shrink-0" />
                     <span>Kelola Server</span>
                   </Link>
+                  <Link
+                    href="/admin/resource"
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`w-full h-9 px-3 rounded text-xs font-medium flex items-center gap-2.5 transition-colors ${
+                      !activeServerId && activeAdminSection === 'resources'
+                        ? 'bg-zinc-900 dark:bg-zinc-800 text-white dark:text-zinc-100'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                    <span>Custom Resource</span>
+                  </Link>
                 </>
               )}
             </div>
@@ -714,7 +729,11 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
                     </Link>
                     <span className="text-zinc-400 shrink-0">/</span>
                     <span className="font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap truncate">
-                      {activeAdminSection === 'servers' ? 'Server' : 'User'}
+                      {activeAdminSection === 'servers'
+                        ? 'Server'
+                        : activeAdminSection === 'resources'
+                        ? 'Custom Resource'
+                        : 'User'}
                     </span>
                   </>
                 ) : isHostRoute ? (

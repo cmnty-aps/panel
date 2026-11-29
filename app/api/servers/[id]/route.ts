@@ -134,33 +134,55 @@ export async function PATCH(
     if (body.memoryLimitMb !== undefined) {
       const requestedMem = Number(body.memoryLimitMb);
       if (Number.isFinite(requestedMem) && requestedMem !== access.server.memoryLimitMb) {
-        if (requestedMem > maxMemoryForServer) {
-          return NextResponse.json(
-            { error: `Alokasi memori melebihi batas per server atau sisa kapasitas host (${maxMemoryForServer} MB).` },
-            { status: 400 }
+        if (host.customResources?.enabled) {
+          const rounded = requestedMem <= 0 ? 0 : Math.round(requestedMem);
+          if (rounded !== 0 && (rounded < 64 || rounded > 1048576)) {
+            return NextResponse.json(
+              { error: 'Batas memori harus 0 (Unlimited) atau antara 64 MB hingga 1048576 MB.' },
+              { status: 400 }
+            );
+          }
+          patch.memoryLimitMb = rounded;
+        } else {
+          if (requestedMem > maxMemoryForServer) {
+            return NextResponse.json(
+              { error: `Alokasi memori melebihi batas per server atau sisa kapasitas host (${maxMemoryForServer} MB).` },
+              { status: 400 }
+            );
+          }
+          const minMemForServer = getEffectiveMinMemoryMb(maxMemoryForServer);
+          patch.memoryLimitMb = Math.min(
+            maxMemoryForServer,
+            Math.max(minMemForServer, requestedMem || access.server.memoryLimitMb)
           );
         }
-        const minMemForServer = getEffectiveMinMemoryMb(maxMemoryForServer);
-        patch.memoryLimitMb = Math.min(
-          maxMemoryForServer,
-          Math.max(minMemForServer, requestedMem || access.server.memoryLimitMb)
-        );
       }
     }
     if (body.cpuLimitPercent !== undefined) {
       const requestedCpu = Number(body.cpuLimitPercent);
       if (Number.isFinite(requestedCpu) && requestedCpu !== access.server.cpuLimitPercent) {
-        if (requestedCpu > maxCpuForServer) {
-          return NextResponse.json(
-            { error: `Batas CPU melebihi batas per server atau sisa kapasitas host (${maxCpuForServer}%).` },
-            { status: 400 }
+        if (host.customResources?.enabled) {
+          const rounded = requestedCpu <= 0 ? 0 : Math.round(requestedCpu);
+          if (rounded !== 0 && (rounded < 5 || rounded > 6400)) {
+            return NextResponse.json(
+              { error: 'Batas CPU harus 0 (Unlimited) atau antara 5% hingga 6400%.' },
+              { status: 400 }
+            );
+          }
+          patch.cpuLimitPercent = rounded;
+        } else {
+          if (requestedCpu > maxCpuForServer) {
+            return NextResponse.json(
+              { error: `Batas CPU melebihi batas per server atau sisa kapasitas host (${maxCpuForServer}%).` },
+              { status: 400 }
+            );
+          }
+          const minCpuForServer = getEffectiveMinCpuPercent(maxCpuForServer);
+          patch.cpuLimitPercent = Math.min(
+            maxCpuForServer,
+            Math.max(minCpuForServer, requestedCpu || access.server.cpuLimitPercent)
           );
         }
-        const minCpuForServer = getEffectiveMinCpuPercent(maxCpuForServer);
-        patch.cpuLimitPercent = Math.min(
-          maxCpuForServer,
-          Math.max(minCpuForServer, requestedCpu || access.server.cpuLimitPercent)
-        );
       }
     }
     if (body.autoRestart !== undefined) {

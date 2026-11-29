@@ -120,6 +120,9 @@ function formatMemoryValue(mb: number): string {
 }
 
 function formatMemoryLimit(mb: number): string {
+  if (!Number.isFinite(mb) || mb <= 0) {
+    return 'Unlimited';
+  }
   if (mb >= 1024 && mb % 1024 === 0) {
     return `${mb / 1024} GiB`;
   }
@@ -601,12 +604,13 @@ export default function ServerConsoleTab({
       Number.isFinite(metrics.memoryMb) ? metrics.memoryMb : 0,
       0
     );
-    if (peak <= 0) return Math.max(2, server.memoryLimitMb);
+    const hasMemLimit = server.memoryLimitMb > 0;
+    if (peak <= 0) return hasMemLimit ? Math.max(2, server.memoryLimitMb) : 128;
     const padded = Math.ceil(peak * 1.2);
-    if (peak <= server.memoryLimitMb) {
+    if (hasMemLimit && peak <= server.memoryLimitMb) {
       return Math.max(2, Math.min(server.memoryLimitMb, Math.max(32, padded)));
     }
-    return Math.max(2, padded);
+    return Math.max(32, padded);
   }, [chartData, metrics.memoryMb, server.memoryLimitMb]);
 
   const ramChartTicks = useMemo(
@@ -836,7 +840,7 @@ export default function ServerConsoleTab({
             <div className="text-sm sm:text-[15px] font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums mt-0.5 truncate">
               {safeFinite(metrics.cpuPercent).toFixed(2)}%{' '}
               <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                / {server.cpuLimitPercent}%
+                / {server.cpuLimitPercent > 0 ? `${server.cpuLimitPercent}%` : 'Unlimited'}
               </span>
             </div>
           </div>
