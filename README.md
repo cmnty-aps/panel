@@ -62,9 +62,9 @@
 | :---: | :---: |
 | <img src="docs/screenshots/admin.png" alt="Admin Server Management" width="100%" /> | <img src="docs/screenshots/admin-users.png" alt="Admin User Management" width="100%" /> |
 
-| Admin Custom CPU & Memori (`/admin/resource`) | Mobile Responsive Dashboard |
-| :---: | :---: |
-| <img src="docs/screenshots/admin-resources.png" alt="Admin Custom CPU & Memori" width="100%" /> | <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile Dashboard" width="320" /> |
+| Admin Custom CPU & Memori (`/admin/resource`) |
+| :---: |
+| <img src="docs/screenshots/admin-resources.png" alt="Admin Custom CPU & Memori" width="100%" /> |
 
 | Mobile Responsive Console |
 | :---: |
