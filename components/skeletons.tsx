@@ -100,7 +100,11 @@ export function DashboardContentSkeleton() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3" aria-hidden="true">
         <ShimmerBlock className="h-9 w-full sm:max-w-sm rounded" />
-        <ShimmerBlock className="h-9 w-full sm:w-64 rounded" />
+        <div className="w-full sm:w-auto flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded">
+          <ShimmerBlock className="flex-1 sm:flex-initial h-7 w-24 sm:w-28 rounded" />
+          <ShimmerBlock className="flex-1 sm:flex-initial h-7 w-16 sm:w-[70px] rounded" />
+          <ShimmerBlock className="flex-1 sm:flex-initial h-7 w-16 sm:w-[66px] rounded" />
+        </div>
       </div>
 
       <ServerCardsSkeleton count={3} />
@@ -113,7 +117,7 @@ export function HostRouteSkeleton() {
     <div className="space-y-6 pb-12" role="status" aria-label="Memuat resource host">
       <span className="sr-only">Memuat resource host...</span>
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800" aria-hidden="true">
-        <ShimmerBlock className="h-6 w-44" />
+        <ShimmerBlock className="h-7 w-40" />
         <ShimmerBlock className="h-3.5 w-52" />
       </div>
       <HostStatsSkeleton />
@@ -137,7 +141,16 @@ export function ConsoleLinesSkeleton() {
 }
 
 export function FileManagerSkeleton() {
-  const nameWidths = ['w-32', 'w-44', 'w-28', 'w-40', 'w-36', 'w-48', 'w-24', 'w-36'];
+  const rows: { width: string; isDir: boolean }[] = [
+    { width: 'w-28', isDir: true },
+    { width: 'w-24', isDir: true },
+    { width: 'w-32', isDir: false },
+    { width: 'w-44', isDir: false },
+    { width: 'w-40', isDir: false },
+    { width: 'w-36', isDir: false },
+    { width: 'w-48', isDir: false },
+    { width: 'w-36', isDir: false },
+  ];
   return (
     <div role="status" aria-label="Memuat daftar file">
       <span className="sr-only">Memuat daftar file...</span>
@@ -145,25 +158,26 @@ export function FileManagerSkeleton() {
         className="px-3 sm:px-4 py-2 bg-zinc-50/80 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2"
         aria-hidden="true"
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <ShimmerBlock className="w-4 h-4 rounded-sm shrink-0" />
-          <ShimmerBlock className="h-3 w-16" />
+          <ShimmerBlock className="h-3 w-14" />
         </div>
-        <ShimmerBlock className="h-3 w-24" />
       </div>
-      <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60" aria-hidden="true">
-        {nameWidths.map((w, idx) => (
+      <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70" aria-hidden="true">
+        {rows.map((row, idx) => (
           <div
             key={idx}
             className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3"
           >
-            <div className="flex items-center gap-2.5 flex-1 min-w-0 py-0.5">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
               <ShimmerBlock className="w-4 h-4 rounded-sm shrink-0" />
-              <ShimmerBlock className="w-4 h-4 rounded-sm shrink-0" />
-              <ShimmerBlock className={`h-3.5 ${w} max-w-full`} />
+              <div className="flex-1 flex items-center gap-2.5 min-w-0 py-0.5">
+                <ShimmerBlock className="w-4 h-4 rounded-sm shrink-0" />
+                <ShimmerBlock className={`h-3.5 ${row.width} max-w-full`} />
+              </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <ShimmerBlock className="hidden sm:block h-3 w-12" />
+            <div className="flex items-center gap-2.5 shrink-0">
+              {!row.isDir && <ShimmerBlock className="hidden sm:block h-3 w-12" />}
               <ShimmerBlock className="w-8 h-8 rounded" />
             </div>
           </div>
@@ -190,14 +204,24 @@ export function FileEditorSkeleton() {
   ];
   return (
     <div
-      className="p-3 sm:p-4 space-y-3 min-h-[420px] bg-[#09090B]"
+      className="min-h-[420px] flex bg-[#09090B]"
       role="status"
       aria-label="Membuka isi file"
     >
       <span className="sr-only">Membuka isi file...</span>
-      {lineWidths.map((w, idx) => (
-        <ShimmerBlock key={idx} className={`h-3.5 ${w} max-w-full`} />
-      ))}
+      <div
+        className="w-[42px] shrink-0 bg-[#0C0C0F] border-r border-[#1f242d] py-3 px-2 space-y-3"
+        aria-hidden="true"
+      >
+        {lineWidths.map((_, idx) => (
+          <ShimmerBlock key={idx} className="h-3.5 w-3.5 ml-auto" />
+        ))}
+      </div>
+      <div className="flex-1 min-w-0 py-3 px-3.5 space-y-3" aria-hidden="true">
+        {lineWidths.map((w, idx) => (
+          <ShimmerBlock key={idx} className={`h-3.5 ${w} max-w-full`} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -216,10 +240,10 @@ export function ServerWorkspaceSkeleton({
         aria-hidden="true"
       >
         <div className="space-y-1.5">
-          <ShimmerBlock className="h-3 w-32" />
-          <ShimmerBlock className="h-6 w-48" />
+          <ShimmerBlock className="h-3.5 w-32" />
+          <ShimmerBlock className="h-6 sm:h-7 w-44" />
         </div>
-        <div className="flex lg:hidden items-center gap-1.5">
+        <div className="flex lg:hidden items-center gap-1 pb-1">
           <ShimmerBlock className="h-7 w-16 rounded" />
           <ShimmerBlock className="h-7 w-24 rounded" />
           <ShimmerBlock className="h-7 w-20 rounded" />
@@ -287,19 +311,19 @@ export function ServerWorkspaceSkeleton({
       )}
 
       {tab === 'files' && (
-        <div className="space-y-4 max-w-5xl mx-auto pb-10" aria-hidden="true">
+        <div className="space-y-4 max-w-5xl mx-auto pb-20" aria-hidden="true">
           <div className="bg-zinc-50 dark:bg-zinc-900/55 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <ShimmerBlock className="h-7 w-7 rounded shrink-0" />
-              <ShimmerBlock className="h-3.5 w-24" />
+              <ShimmerBlock className="h-3.5 w-20" />
             </div>
             <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 shrink-0">
-              <ShimmerBlock className="h-8 w-full sm:w-20 rounded" />
+              <ShimmerBlock className="h-8 w-full sm:w-22 rounded" />
               <ShimmerBlock className="h-8 w-full sm:w-24 rounded" />
               <ShimmerBlock className="h-8 w-full sm:w-20 rounded" />
             </div>
           </div>
-          <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0c0c0e]">
+          <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0c0c0e] shadow-sm">
             <FileManagerSkeleton />
           </div>
         </div>
@@ -362,6 +386,11 @@ export function ServerWorkspaceSkeleton({
 }
 
 export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 'servers' }) {
+  const desktopGridCols =
+    section === 'servers'
+      ? 'grid-cols-[2fr_1.4fr_1.2fr_0.8fr_1.3fr]'
+      : 'grid-cols-[2fr_0.9fr_0.7fr_1fr_1.1fr]';
+
   return (
     <div aria-hidden="true">
       <div className="md:hidden divide-y divide-zinc-100 dark:divide-zinc-800/70">
@@ -410,7 +439,9 @@ export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 
       </div>
 
       <div className="hidden md:block">
-        <div className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-4 py-2.5 grid grid-cols-5 gap-4">
+        <div
+          className={`border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-4 py-2.5 grid ${desktopGridCols} gap-4`}
+        >
           <ShimmerBlock className="h-3 w-16" />
           <ShimmerBlock className="h-3 w-14" />
           <ShimmerBlock className="h-3 w-16" />
@@ -420,10 +451,10 @@ export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
           {[0, 1, 2, 3].map((i) =>
             section === 'servers' ? (
-              <div key={i} className="px-4 py-3.5 grid grid-cols-5 items-center gap-4">
+              <div key={i} className={`px-4 py-3 grid ${desktopGridCols} items-center gap-4`}>
                 <div className="space-y-1.5">
                   <ShimmerBlock className="h-3.5 w-28" />
-                  <ShimmerBlock className="h-3 w-40" />
+                  <ShimmerBlock className="h-3 w-44" />
                 </div>
                 <div className="space-y-1.5">
                   <ShimmerBlock className="h-3.5 w-24" />
@@ -442,7 +473,7 @@ export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 
                 </div>
               </div>
             ) : (
-              <div key={i} className="px-4 py-3.5 grid grid-cols-5 items-center gap-4">
+              <div key={i} className={`px-4 py-3 grid ${desktopGridCols} items-center gap-4`}>
                 <div className="space-y-1.5">
                   <ShimmerBlock className="h-3.5 w-28" />
                   <ShimmerBlock className="h-3 w-36" />
@@ -463,6 +494,86 @@ export function AdminTableSkeleton({ section = 'users' }: { section?: 'users' | 
   );
 }
 
+export function AdminResourcesSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      <div className="bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <ShimmerBlock className="w-9 h-9 rounded-md shrink-0" />
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <ShimmerBlock className="h-4 w-44" />
+            <ShimmerBlock className="h-3 w-64 max-w-full" />
+          </div>
+        </div>
+        <div className="w-full sm:w-auto inline-flex items-center gap-1 p-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shrink-0">
+          <ShimmerBlock className="flex-1 sm:flex-initial h-7 w-20 rounded" />
+          <ShimmerBlock className="flex-1 sm:flex-initial h-7 w-16 rounded" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-5 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
+          <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 space-y-1.5">
+            <ShimmerBlock className="h-3.5 w-40" />
+            <ShimmerBlock className="h-3 w-full" />
+          </div>
+          <div className="p-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {[0, 1, 2, 3].map((i) => (
+                <ShimmerBlock key={i} className="h-8 w-full rounded" />
+              ))}
+            </div>
+            <div className="space-y-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="space-y-1.5">
+                <ShimmerBlock className="h-3 w-36" />
+                <ShimmerBlock className="h-9 w-full rounded-md" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <ShimmerBlock className="h-3 w-14" />
+                    <ShimmerBlock className="h-3 w-16" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <ShimmerBlock className="h-9 flex-1 rounded-md" />
+                    <ShimmerBlock className="h-9 w-20 rounded-md shrink-0" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <ShimmerBlock className="h-3 w-24" />
+                    <ShimmerBlock className="h-3 w-16" />
+                  </div>
+                  <ShimmerBlock className="h-9 w-full rounded-md" />
+                </div>
+              </div>
+              <ShimmerBlock className="h-9 w-full rounded-md" />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
+          <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between gap-2">
+            <ShimmerBlock className="h-3.5 w-28" />
+            <ShimmerBlock className="h-3 w-16" />
+          </div>
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <ShimmerBlock className="h-3.5 w-40" />
+                  <ShimmerBlock className="h-3 w-48" />
+                </div>
+                <ShimmerBlock className="w-8 h-8 rounded shrink-0" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminRouteSkeleton({
   section = 'users',
 }: {
@@ -476,8 +587,12 @@ export function AdminRouteSkeleton({
         className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800"
         aria-hidden="true"
       >
-        <ShimmerBlock className="h-6 w-36" />
-        <ShimmerBlock className="h-10 w-full sm:w-52 rounded" />
+        <ShimmerBlock className={`h-7 ${section === 'resources' ? 'w-48' : 'w-36'}`} />
+        <div className="w-full sm:w-auto flex items-center gap-1 p-1 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800">
+          <ShimmerBlock className="flex-1 sm:flex-initial h-8 w-20 sm:w-20 rounded" />
+          <ShimmerBlock className="flex-1 sm:flex-initial h-8 w-20 sm:w-24 rounded" />
+          <ShimmerBlock className="flex-1 sm:flex-initial h-8 w-20 sm:w-24 rounded" />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" aria-hidden="true">
@@ -493,20 +608,32 @@ export function AdminRouteSkeleton({
         ))}
       </div>
 
-      <div
-        className={`flex flex-col ${section === 'servers' ? 'lg:flex-row lg:items-center' : 'sm:flex-row sm:items-center'} justify-between gap-3`}
-        aria-hidden="true"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
-          <ShimmerBlock className="h-9 w-full sm:max-w-sm rounded" />
-          <ShimmerBlock className={`h-9 w-full ${section === 'servers' ? 'sm:w-80' : 'sm:w-44'} rounded`} />
-        </div>
-        <ShimmerBlock className={`h-9 w-full ${section === 'servers' ? 'lg:w-32' : 'sm:w-32'} rounded`} />
-      </div>
+      {section === 'resources' ? (
+        <AdminResourcesSkeleton />
+      ) : (
+        <div className="space-y-4" aria-hidden="true">
+          <div
+            className={`flex flex-col ${section === 'servers' ? 'lg:flex-row lg:items-center' : 'sm:flex-row sm:items-center'} justify-between gap-3`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+              <ShimmerBlock className="h-9 w-full sm:max-w-sm rounded" />
+              <div className="w-full sm:w-auto flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded">
+                {(section === 'servers' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (
+                  <ShimmerBlock
+                    key={i}
+                    className={`flex-1 sm:flex-initial h-7 ${section === 'servers' ? 'w-14' : 'w-14'} rounded`}
+                  />
+                ))}
+              </div>
+            </div>
+            <ShimmerBlock className={`h-9 w-full ${section === 'servers' ? 'lg:w-32' : 'sm:w-32'} rounded`} />
+          </div>
 
-      <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
-        <AdminTableSkeleton section={section === 'servers' ? 'servers' : 'users'} />
-      </div>
+          <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#0C0C0E]">
+            <AdminTableSkeleton section={section === 'servers' ? 'servers' : 'users'} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -537,7 +664,7 @@ export function WorkspaceBootSkeleton({
         </div>
 
         <div className="flex-1 p-3 space-y-6">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <ShimmerBlock className="h-3 w-24 mx-3 mb-2" />
             <ShimmerBlock className="h-9 w-full rounded" />
             <ShimmerBlock className="h-9 w-full rounded" />
@@ -545,12 +672,13 @@ export function WorkspaceBootSkeleton({
               <>
                 <ShimmerBlock className="h-9 w-full rounded" />
                 <ShimmerBlock className="h-9 w-full rounded" />
+                <ShimmerBlock className="h-9 w-full rounded" />
               </>
             )}
           </div>
 
           {routeKind === 'server' && (
-            <div className="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="space-y-1 pt-2 border-t border-zinc-200 dark:border-zinc-800">
               <ShimmerBlock className="h-3 w-28 mx-3 mb-2" />
               <ShimmerBlock className="h-9 w-full rounded" />
               <ShimmerBlock className="h-9 w-full rounded" />

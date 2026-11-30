@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, buildAuthHeaders } from '@/lib/api';
 import CreateServerModal from './create-server-modal';
-import { AdminTableSkeleton, ShimmerBlock } from './skeletons';
+import { AdminResourcesSkeleton, AdminTableSkeleton, ShimmerBlock } from './skeletons';
 import { connectSseStream } from '@/lib/sse';
 import {
   formatCpuChoiceLabel,
@@ -1255,6 +1255,8 @@ export default function AdminPanelTab({
             )}
           </div>
         </div>
+      ) : loading && !resourceConfig && !hostInfo?.customResources ? (
+        <AdminResourcesSkeleton />
       ) : (
         <div className="space-y-4">
           <div className="bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
