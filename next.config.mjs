@@ -1,8 +1,8 @@
-import type { NextConfig } from 'next';
-import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import path from 'node:path';
 
-export default function createNextConfig(phase: string): NextConfig {
+const PHASE_DEVELOPMENT_SERVER = 'phase-development-server';
+
+function createNextConfig(phase) {
   return {
     output: 'standalone',
     outputFileTracingRoot: path.resolve(process.cwd()),
@@ -13,30 +13,22 @@ export default function createNextConfig(phase: string): NextConfig {
     reactStrictMode: true,
     experimental: {
       optimizePackageImports: ['lucide-react', 'recharts', 'motion'],
+      cpus: 1,
+      workerThreads: false,
+      staticGenerationMaxConcurrency: 1,
+      staticGenerationMinPagesPerWorker: 999,
     },
-    eslint: {
-      ignoreDuringBuilds: true,
-    },
-    typescript: {
-      ignoreBuildErrors: false,
-    },
-
+    eslint: { ignoreDuringBuilds: true },
+    typescript: { ignoreBuildErrors: false },
     images: {
       remotePatterns: [
-        {
-          protocol: 'https',
-          hostname: 'picsum.photos',
-          port: '',
-          pathname: '/**',
-        },
+        { protocol: 'https', hostname: 'picsum.photos', port: '', pathname: '/**' },
       ],
     },
     transpilePackages: ['motion'],
     webpack: (config, { dev }) => {
       if (dev && process.env.DISABLE_HMR === 'true') {
-        config.watchOptions = {
-          ignored: /.*/,
-        };
+        config.watchOptions = { ignored: /.*/ };
       } else if (dev) {
         const existingIgnored = config.watchOptions?.ignored;
         const extraIgnored = ['**/data/**', '**/.playwright-cli/**'];
@@ -51,3 +43,5 @@ export default function createNextConfig(phase: string): NextConfig {
     },
   };
 }
+
+export default createNextConfig;
